@@ -1,0 +1,84 @@
+SMARTCROSS TRAFFIC SIGNAL ANN DATASET — GUIDE
+
+DATASET SIZE
+5,000 synthetic traffic scenarios, one row per four-way intersection scenario.
+
+IMPORTANT
+This is synthetic training data, not measured real-world traffic data. The four
+green-time target columns were generated using a transparent rule-based teaching
+policy. The ANN learns to approximate that policy; it is not learning verified
+real-world optimal signal timings.
+
+WHAT THE EXPERIMENT IS FINDING
+The experiment investigates whether an Artificial Neural Network (ANN), trained
+with backpropagation, can learn the relationship between traffic conditions and
+green-light duration at a four-way junction. It predicts four numerical outputs:
+north_green_time_sec, south_green_time_sec, east_green_time_sec, west_green_time_sec.
+
+INPUT COLUMNS
+Scenario-level:
+- hour_of_day: hour, 0–23.
+- traffic_period: peak, off_peak, or night; descriptive category.
+- day_type: 0 weekday, 1 weekend.
+- weather_code: 0 clear, 1 rain, 2 fog.
+- cycle_length_sec: total green-time budget (120 seconds).
+- emergency_vehicle_present: 0 no, 1 yes.
+
+For each direction (north, south, east, west):
+- vehicle_count: number of waiting vehicles.
+- lane_count: available lanes (2, 3, or 4).
+- heavy_vehicle_count: heavy vehicles in the queue.
+- queue_length_m: estimated queue length in metres.
+- avg_wait_sec: average waiting time in seconds.
+- pedestrian_count: pedestrian demand.
+- emergency_vehicle: 1 if the emergency vehicle is on this approach, otherwise 0.
+
+TARGET COLUMNS
+- north_green_time_sec
+- south_green_time_sec
+- east_green_time_sec
+- west_green_time_sec
+
+These four outputs are the values the ANN must predict. Each row's green times
+sum to 120 seconds, and each direction receives 10–50 seconds. If an emergency
+vehicle is present, its direction receives 50 seconds in this teaching policy.
+
+HOW TARGETS WERE CREATED
+A demand score combines vehicle count, heavy-vehicle count, queue length, average
+waiting time, pedestrian count, lane count, and weather. More demand generally
+increases the approach's share of green time; more lanes reduce demand per lane.
+Rain and fog modestly increase the demand score to represent slower traffic flow.
+If an emergency vehicle is present, its approach receives priority. Remaining
+green time is distributed among the other approaches, subject to 10–50 second
+limits.
+
+RECOMMENDED LAB WORKFLOW
+1. Load the CSV with Pandas; inspect head(), shape, info(), describe(), and isna().
+2. Use numeric columns as model inputs. Encode traffic_period if you choose to use
+   it, or omit it because hour_of_day already describes the time period.
+3. Consider dropping emergency_vehicle_present because the four directional
+   emergency flags already encode the same information.
+4. Set X to the input features and y to the four green-time target columns.
+5. Split into training and testing sets (e.g. 80:20).
+6. Standardize X using StandardScaler; fit the scaler on training data only.
+7. Build a multi-output ANN regression model in TensorFlow/Keras.
+8. Train with backpropagation (for example, Adam optimizer and MSE loss).
+9. Evaluate each output using MAE, MSE and R-squared.
+10. Plot training/validation loss and actual-versus-predicted green times.
+11. Check whether predictions obey the 10–50 second limits and 120-second total.
+    A basic ANN does not guarantee these constraints; add a post-processing step
+    before using predictions in the simulation.
+
+QUESTIONS YOU CAN ANSWER
+- Does higher vehicle count lead to a longer predicted green time?
+- How do queue length and average waiting time influence the prediction?
+- Does lane count affect the allocation?
+- Does an emergency vehicle receive priority?
+- How accurately does the ANN predict each direction's green time on unseen data?
+- Which output has the largest prediction error?
+
+NOTE
+This is a regression task, not a classification task. MAE, MSE and R-squared are
+more suitable than classification accuracy. The synthetic labels are useful for
+learning and demonstrating the lab workflow, but real traffic deployment would
+require validated traffic-engineering rules, safety checks, and real-world data.
